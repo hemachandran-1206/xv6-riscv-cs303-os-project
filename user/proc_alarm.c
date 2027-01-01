@@ -5,36 +5,35 @@
 void
 handler(void)
 {
-    printf("Alarm in process %d\n", getpid());
-    sigreturn();
+  printf("Alarm in process %d\n", getpid());
+  sigreturn();
 }
 
 int
 main(void)
 {
-    int pid = fork();
+  int pid = fork();
 
-    if(pid == 0) {
-        // Child process
-        sigalarm(2, handler);
+  if (pid == 0) {
+    // Child process
+    sigalarm(2, handler);
 
-        for(volatile int i = 0; i < 1000000000; i++)
-            ;
+    for (volatile int i = 0; i < 1000000000; i++)
+      ;
 
-        sigalarm(0, handler);
-        exit(0);
-    }
-    else if(pid > 0) {
-        // Parent process
-        sigalarm(3, handler);
-
-        for(volatile int i = 0; i < 1000000000; i++)
-            ;
-
-        sigalarm(0, handler);
-        wait(0);
-    }
-
-    printf("Both processes completed\n");
+    sigalarm(0, handler);
     exit(0);
+  } else if (pid > 0) {
+    // Parent process
+    sigalarm(3, handler);
+
+    for (volatile int i = 0; i < 1000000000; i++)
+      ;
+
+    sigalarm(0, handler);
+    wait(0);
+  }
+
+  printf("Both processes completed\n");
+  exit(0);
 }

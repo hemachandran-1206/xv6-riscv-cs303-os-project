@@ -98,14 +98,14 @@ struct proc {
   pagetable_t pagetable;       // User page table
   struct trapframe *trapframe; // data page for trampoline.S
 
-  int alarm_interval;             //per process info for alarm
+  int alarm_interval; //per process info for alarm
   int alarm_ticks;
   uint64 alarm_handler;
   int alarm_in_progress;
   struct trapframe *alarm_trapframe;
 
-  struct context context;      // swtch() here to run process
-  struct file *ofile[NOFILE];  // Open files
-  struct inode *cwd;           // Current directory
-  char name[16];               // Process name (debugging)
+  struct context context;     // swtch() here to run process
+  struct file *ofile[NOFILE]; // Open files
+  struct inode *cwd;          // Current directory
+  char name[16];              // Process name (debugging)
 };

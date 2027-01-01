@@ -135,11 +135,11 @@ found:
   //for sigalarm
   p->alarm_trapframe = (struct trapframe *)kalloc();
 
-	if(p->alarm_trapframe == 0){
-   		 freeproc(p);
-   		 release(&p->lock);
-   		 return 0;
-	}
+  if (p->alarm_trapframe == 0) {
+    freeproc(p);
+    release(&p->lock);
+    return 0;
+  }
   p->alarm_interval = 0;
   p->alarm_ticks = 0;
   p->alarm_handler = 0;
@@ -173,10 +173,10 @@ freeproc(struct proc *p)
   p->trapframe = 0;
 
   //for sigalarm
-  if(p->alarm_trapframe){
-	kfree((void*)p->alarm_trapframe);
-	p->alarm_trapframe = 0;
-  }  
+  if (p->alarm_trapframe) {
+    kfree((void *)p->alarm_trapframe);
+    p->alarm_trapframe = 0;
+  }
 
   if (p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);

@@ -9,38 +9,38 @@ volatile int count = 0;
 void
 handler(void)
 {
-    active++;
+  active++;
 
-    if(active > max_active)
-        max_active = active;
+  if (active > max_active)
+    max_active = active;
 
-    // Keep the handler busy.
-    for(volatile int i = 0; i < 1000000000; i++)
-        ;
+  // Keep the handler busy.
+  for (volatile int i = 0; i < 1000000000; i++)
+    ;
 
-    active--;
-    count++;
+  active--;
+  count++;
 
-    sigreturn();
+  sigreturn();
 }
 
 int
 main(void)
 {
-    sigalarm(1, handler);
+  sigalarm(1, handler);
 
-    while(count < 3)
-        ;
+  while (count < 3)
+    ;
 
-    sigalarm(0, handler);
+  sigalarm(0, handler);
 
-    printf("Handler executions = %d\n", count);
-    printf("Maximum simultaneous handlers = %d\n", max_active);
+  printf("Handler executions = %d\n", count);
+  printf("Maximum simultaneous handlers = %d\n", max_active);
 
-    if(max_active == 1)
-        printf("TEST PASSED: No nested alarms\n");
-    else
-        printf("TEST FAILED: Nested alarm detected\n");
+  if (max_active == 1)
+    printf("TEST PASSED: No nested alarms\n");
+  else
+    printf("TEST FAILED: Nested alarm detected\n");
 
-    exit(0);
+  exit(0);
 }

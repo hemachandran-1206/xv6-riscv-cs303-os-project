@@ -7,31 +7,31 @@ volatile int count = 0;
 void
 handler(void)
 {
-    printf("alarm %d\n", ++count);
+  printf("alarm %d\n", ++count);
 
-    asm volatile("li a0, 999");
+  asm volatile("li a0, 999");
 
-    sigreturn();
+  sigreturn();
 }
 
 int
 main(void)
 {
-    int value = 12345;
+  int value = 12345;
 
-    sigalarm(3, handler);
+  sigalarm(3, handler);
 
-    asm volatile("mv a0, %0" : : "r"(value) : "a0");
+  asm volatile("mv a0, %0" : : "r"(value) : "a0");
 
-    for(volatile int i = 0; i < 1000000000; i++)
-        ;
+  for (volatile int i = 0; i < 1000000000; i++)
+    ;
 
-    int result;
-    asm volatile("mv %0, a0" : "=r"(result));
+  int result;
+  asm volatile("mv %0, a0" : "=r"(result));
 
-    sigalarm(0, 0);
+  sigalarm(0, 0);
 
-    printf("a0 after sigreturn = %d\n", result);
+  printf("a0 after sigreturn = %d\n", result);
 
-    exit(0);
+  exit(0);
 }
