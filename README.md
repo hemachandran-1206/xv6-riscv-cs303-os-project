@@ -78,3 +78,9 @@ Then run the tests in the xv6 shell:
 
 In `proc_alarm`, output from the two processes can be interleaved because both
 print at the same time. To quit QEMU, press `Ctrl-a` then `x`.
+
+## Project status
+
+- [x] Task 1: Periodic user-level alarms
+- [ ] Task 2: File-system enhancements
+- [ ] Task 3: Memory-mapped files
