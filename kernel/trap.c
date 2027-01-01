@@ -68,6 +68,21 @@ usertrap(void)
     syscall();
   } else if ((which_dev = devintr()) != 0) {
     // ok
+    // this is for timer interrupt handling
+     if(which_dev == 2){
+        if(p->alarm_interval > 0 && !p->alarm_in_progress){
+            p->alarm_ticks++;
+
+            if(p->alarm_ticks >= p->alarm_interval){
+                *(p->alarm_trapframe) = *(p->trapframe);
+
+                p->trapframe->epc = p->alarm_handler;
+
+                p->alarm_ticks = 0;
+                p->alarm_in_progress = 1;
+            }
+        }
+    }
   } else if ((r_scause() == 15 || r_scause() == 13) &&
              vmfault(p->pagetable, p->sz, r_stval(),
                      (r_scause() == 13) ? 1 : 0) != 0) {
