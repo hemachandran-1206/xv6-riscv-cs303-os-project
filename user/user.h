@@ -3,6 +3,10 @@
 struct stat;
 
 // system calls
+
+int sigalarm(int interval,void (*handler)()); //for signal 
+int sigreturn(void); // for signal 
+
 int fork(void);
 int exit(int) __attribute__((noreturn));
 int wait(int *);
