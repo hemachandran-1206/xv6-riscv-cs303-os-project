@@ -154,7 +154,9 @@ UPROGS=\
 	$U/_nested\
 	$U/_reconfig\
 	$U/_proc_alarm\
-	$U/_alarmtest
+	$U/_alarmtest\
+	$U/_bigtest\
+	$U/_symlinktest
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
