@@ -157,7 +157,8 @@ UPROGS=\
 	$U/_proc_alarm\
 	$U/_alarmtest\
 	$U/_bigtest\
-	$U/_symlinktest
+	$U/_symlinktest\
+	$U/_mmaptest
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
