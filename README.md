@@ -15,6 +15,14 @@
 | [2](#task-2-file-system-enhancements) | Large files and symbolic links | `symlink` |
 | [3](#task-3-memory-mapped-files) | Memory-mapped files | `mmap`, `munmap` |
 
+## Team
+
+| Task | Author |
+| --- | --- |
+| Task 1: Periodic user-level alarms | [hemachandran-1206](https://github.com/hemachandran-1206) |
+| Task 2: File-system enhancements | [iambilalshaik](https://github.com/iambilalshaik) |
+| Task 3: Memory-mapped files | [hemanath-22](https://github.com/hemanath-22) |
+
 ## Build and run
 
 You need QEMU (`qemu-system-riscv64`) and a RISC-V GCC toolchain.
