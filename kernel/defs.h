@@ -56,6 +56,13 @@ int             writei(struct inode*, int, uint64, uint, uint);
 void            itrunc(struct inode*);
 void            ireclaim(int);
 
+// mmap.c
+int             mmapfault(struct proc*, uint64, int);
+int             mmapprefault(uint64, uint64, int);
+int             mmapfork(struct proc*, struct proc*);
+void            mmapclear(struct proc*);
+uint64          mmapbottom(struct proc*);
+
 // kalloc.c
 void*           kalloc(void);
 void            kfree(void *);

@@ -1,3 +1,5 @@
+#include "kernel/mmap.h"
+
 #define SBRK_ERROR ((char *)-1)
 
 struct stat;
@@ -30,6 +32,8 @@ int pause(int);
 int uptime(void);
 int sync(void);
 int symlink(const char *target, const char *path);
+void *mmap(void *addr, uint64 len, int prot, int flags, int fd, uint64 offset);
+int munmap(void *addr, uint64 len);
 
 // ulib.c
 int stat(const char *, struct stat *);

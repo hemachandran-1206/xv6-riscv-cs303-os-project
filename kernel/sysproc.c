@@ -33,6 +33,8 @@ sys_wait(void)
 {
   uint64 p;
   argaddr(0, &p);
+  if (p != 0 && mmapprefault(p, sizeof(int), 1) < 0)
+    return -1;
   return kwait(p);
 }
 
@@ -57,7 +59,7 @@ sys_sbrk(void)
     // memory, vmfault() will allocate it.
     if (addr + n < addr)
       return -1;
-    if (addr + n > TRAPFRAME)
+    if (addr + n > mmapbottom(myproc()))
       return -1;
     myproc()->sz += n;
   }

@@ -78,6 +78,8 @@ sys_read(void)
   argint(2, &n);
   if (argfd(0, 0, &f) < 0)
     return -1;
+  if (n > 0 && mmapprefault(p, n, 1) < 0)
+    return -1;
   return fileread(f, p, n);
 }
 
@@ -91,6 +93,8 @@ sys_write(void)
   argaddr(1, &p);
   argint(2, &n);
   if (argfd(0, 0, &f) < 0)
+    return -1;
+  if (n > 0 && mmapprefault(p, n, 0) < 0)
     return -1;
 
   return filewrite(f, p, n);

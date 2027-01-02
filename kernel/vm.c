@@ -338,6 +338,22 @@ uvmclear(pagetable_t pagetable, uint64 va)
   *pte &= ~PTE_U;
 }
 
+// The kernel is about to use a user address that has no page yet.
+// Load it if it is lazily-allocated or part of a mapped file.
+// Returns the physical address, or 0.
+static uint64
+userfault(pagetable_t pagetable, uint64 psz, uint64 va, int write)
+{
+  struct proc *p = myproc();
+  uint64 pa;
+
+  if ((pa = vmfault(pagetable, psz, va, !write)) != 0)
+    return pa;
+  if (pagetable == p->pagetable && mmapfault(p, va, write) != 0)
+    return walkaddr(pagetable, va);
+  return 0;
+}
+
 // Copy from kernel to user.
 // Copy len bytes from src to virtual address dstva in a given page table.
 // Return 0 on success, -1 on error.
@@ -354,7 +370,7 @@ copyout(pagetable_t pagetable, uint64 psz, uint64 dstva, char *src, uint64 len)
 
     pa0 = walkaddr(pagetable, va0);
     if (pa0 == 0) {
-      if ((pa0 = vmfault(pagetable, psz, va0, 0)) == 0) {
+      if ((pa0 = userfault(pagetable, psz, va0, 1)) == 0) {
         return -1;
       }
     }
@@ -363,6 +379,8 @@ copyout(pagetable_t pagetable, uint64 psz, uint64 dstva, char *src, uint64 len)
     // forbid copyout over read-only user text pages.
     if ((*pte & PTE_W) == 0)
       return -1;
+    // The hardware only notices writes through this mapping.
+    *pte |= PTE_D;
 
     n = PGSIZE - (dstva - va0);
     if (n > len)
@@ -388,7 +406,7 @@ copyin(pagetable_t pagetable, uint64 psz, char *dst, uint64 srcva, uint64 len)
     va0 = PGROUNDDOWN(srcva);
     pa0 = walkaddr(pagetable, va0);
     if (pa0 == 0) {
-      if ((pa0 = vmfault(pagetable, psz, va0, 1)) == 0) {
+      if ((pa0 = userfault(pagetable, psz, va0, 0)) == 0) {
         return -1;
       }
     }
@@ -419,7 +437,7 @@ copyinstr(pagetable_t pagetable, uint64 psz, char *dst, uint64 srcva,
     va0 = PGROUNDDOWN(srcva);
     pa0 = walkaddr(pagetable, va0);
     if (pa0 == 0) {
-      if ((pa0 = vmfault(pagetable, psz, va0, 1)) == 0) {
+      if ((pa0 = userfault(pagetable, psz, va0, 0)) == 0) {
         return -1;
       }
     }

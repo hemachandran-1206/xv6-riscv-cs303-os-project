@@ -10,5 +10,6 @@
 #define LOGBLOCKS   (MAXOPBLOCKS * 3) // max data blocks in on-disk log
 #define NBUF        (MAXOPBLOCKS * 3) // size of disk block cache
 #define FSSIZE      70000             // size of file system in blocks
+#define NVMA        16                // memory-mapped regions per process
 #define MAXPATH     128               // maximum file path name
 #define USERSTACK   1                 // user stack pages

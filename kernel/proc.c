@@ -265,7 +265,7 @@ growproc(int n)
 
   sz = p->sz;
   if (n > 0) {
-    if (sz + n > TRAPFRAME) {
+    if (sz + n > mmapbottom(p)) {
       return -1;
     }
     if ((sz = uvmalloc(p->pagetable, sz, sz + n, PTE_W)) == 0) {
@@ -299,6 +299,13 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+
+  // Copy memory-mapped regions.
+  if (mmapfork(p, np) < 0) {
+    freeproc(np);
+    release(&np->lock);
+    return -1;
+  }
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -354,6 +361,9 @@ kexit(int status)
 
   if (p == initproc)
     panic("init exiting");
+
+  // Write back and remove memory-mapped files.
+  mmapclear(p);
 
   // Close all open files.
   for (int fd = 0; fd < NOFILE; fd++) {
