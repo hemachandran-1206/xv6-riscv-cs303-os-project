@@ -195,7 +195,7 @@ def test_crash():
     test_dorphan()
 
 def test_usertests(test=""):
-    timeout = 600
+    timeout = 5400  # diskfull has a 70000-block disk to fill
     opt = ""
     if args.q:
         opt = " -q"

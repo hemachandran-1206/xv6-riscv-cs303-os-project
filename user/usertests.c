@@ -583,6 +583,9 @@ void
 writebig(char *s)
 {
   int i, fd, n;
+  // Enough to use the doubly-indirect block. Writing MAXFILE blocks
+  // takes many minutes; bigtest does that.
+  enum { BIG = NDIRECT + 2 * NINDIRECT + 10 };
 
   fd = open("big", O_CREATE | O_RDWR);
   if (fd < 0) {
@@ -590,7 +593,7 @@ writebig(char *s)
     exit(1);
   }
 
-  for (i = 0; i < MAXFILE; i++) {
+  for (i = 0; i < BIG; i++) {
     ((int *)buf)[0] = i;
     if (write(fd, buf, BSIZE) != BSIZE) {
       printf("%s: error: write big file failed i=%d\n", s, i);
@@ -610,7 +613,7 @@ writebig(char *s)
   for (;;) {
     i = read(fd, buf, BSIZE);
     if (i == 0) {
-      if (n != MAXFILE) {
+      if (n != BIG) {
         printf("%s: read only %d blocks from big", s, n);
         exit(1);
       }

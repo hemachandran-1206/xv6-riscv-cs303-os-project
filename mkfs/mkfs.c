@@ -263,38 +263,71 @@ iappend(uint inum, void *xp, int n)
   struct dinode din;
   char buf[BSIZE];
   uint indirect[NINDIRECT];
-  uint x;
+  uint doubly[NINDIRECT];
+  uint indirect2[NINDIRECT];
+  uint x, outer, inner;
 
   rinode(inum, &din);
   off = xint(din.size);
-  // printf("append inum %d at off %d sz %d\n", inum, off, n);
+
   while (n > 0) {
     fbn = off / BSIZE;
     assert(fbn < MAXFILE);
+
     if (fbn < NDIRECT) {
-      if (xint(din.addrs[fbn]) == 0) {
+      if (xint(din.addrs[fbn]) == 0)
         din.addrs[fbn] = xint(freeblock++);
-      }
       x = xint(din.addrs[fbn]);
-    } else {
-      if (xint(din.addrs[NDIRECT]) == 0) {
+
+    } else if (fbn < NDIRECT + NINDIRECT) {
+      fbn -= NDIRECT;
+
+      if (xint(din.addrs[NDIRECT]) == 0)
         din.addrs[NDIRECT] = xint(freeblock++);
-      }
+
       rsect(xint(din.addrs[NDIRECT]), (char *)indirect);
-      if (indirect[fbn - NDIRECT] == 0) {
-        indirect[fbn - NDIRECT] = xint(freeblock++);
+
+      if (xint(indirect[fbn]) == 0) {
+        indirect[fbn] = xint(freeblock++);
         wsect(xint(din.addrs[NDIRECT]), (char *)indirect);
       }
-      x = xint(indirect[fbn - NDIRECT]);
+      x = xint(indirect[fbn]);
+
+    } else {
+      fbn -= NDIRECT + NINDIRECT;
+      outer = fbn / NINDIRECT;
+      inner = fbn % NINDIRECT;
+
+      if (xint(din.addrs[NDIRECT + 1]) == 0)
+        din.addrs[NDIRECT + 1] = xint(freeblock++);
+
+      rsect(xint(din.addrs[NDIRECT + 1]), (char *)doubly);
+
+      if (xint(doubly[outer]) == 0) {
+        doubly[outer] = xint(freeblock++);
+        wsect(xint(din.addrs[NDIRECT + 1]), (char *)doubly);
+      }
+
+      rsect(xint(doubly[outer]), (char *)indirect2);
+
+      if (xint(indirect2[inner]) == 0) {
+        indirect2[inner] = xint(freeblock++);
+        wsect(xint(doubly[outer]), (char *)indirect2);
+      }
+      x = xint(indirect2[inner]);
     }
-    n1 = min(n, (fbn + 1) * BSIZE - off);
+
+    n1 = min(n, BSIZE - (off % BSIZE));
+
     rsect(x, buf);
-    bcopy(p, buf + off - (fbn * BSIZE), n1);
+    bcopy(p, buf + (off % BSIZE), n1);
     wsect(x, buf);
+
     n -= n1;
     off += n1;
     p += n1;
   }
+
   din.size = xint(off);
   winode(inum, &din);
 }
