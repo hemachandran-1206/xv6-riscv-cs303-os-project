@@ -16,6 +16,8 @@
 #include "file.h"
 #include "fcntl.h"
 
+#define MAXSYMLINKS 10 // max links to follow in one open()
+
 // Fetch the nth word-sized system call argument as a file descriptor
 // and return both the descriptor and the corresponding struct file.
 static int
@@ -325,6 +327,98 @@ fail:
   return 0;
 }
 
+// Remove the directory entry for path if it still refers to ip,
+// and drop the link it held. Caller holds a reference to ip, but
+// not its lock, since directories are locked before their entries.
+static void
+undolink(char *path, struct inode *ip)
+{
+  struct inode *dp, *found;
+  struct dirent de;
+  char name[DIRSIZ];
+  uint off;
+
+  if ((dp = nameiparent(path, name)) == 0)
+    return;
+  ilock(dp);
+  found = dirlookup(dp, name, &off);
+  if (found == ip) {
+    memset(&de, 0, sizeof(de));
+    if (writei(dp, 0, (uint64)&de, off, sizeof(de)) != sizeof(de))
+      panic("undolink: writei");
+    ilock(ip);
+    ip->nlink--;
+    iupdate(ip);
+    iunlock(ip);
+  }
+  iunlockput(dp);
+  if (found)
+    iput(found);
+}
+
+// Create a symbolic link at path that refers to target.
+// target does not have to exist.
+uint64
+sys_symlink(void)
+{
+  char target[MAXPATH], path[MAXPATH];
+  struct inode *ip;
+  int n;
+
+  if (argstr(0, target, MAXPATH) < 0 || argstr(1, path, MAXPATH) < 0)
+    return -1;
+
+  begin_op();
+
+  if ((ip = create(path, T_SYMLINK, 0, 0)) == 0) {
+    end_op();
+    return -1;
+  }
+
+  // The link's data is the target path, including the trailing nul.
+  n = strlen(target) + 1;
+  if (writei(ip, 0, (uint64)target, 0, n) != n) {
+    // Out of disk space: don't leave an empty link behind.
+    iunlock(ip);
+    undolink(path, ip);
+    iput(ip);
+    end_op();
+    return -1;
+  }
+
+  iunlockput(ip);
+  end_op();
+  return 0;
+}
+
+// Follow symbolic links starting at ip, which must be unlocked.
+// Returns the final inode, locked, or 0 if a target is missing or
+// there are too many links (probably a cycle).
+// Consumes the caller's reference to ip.
+static struct inode *
+followlinks(struct inode *ip)
+{
+  char target[MAXPATH];
+  int n;
+
+  for (int depth = 0;; depth++) {
+    ilock(ip);
+    if (ip->type != T_SYMLINK)
+      return ip;
+
+    n = ip->size;
+    if (depth >= MAXSYMLINKS || n == 0 || n > MAXPATH ||
+        readi(ip, 0, (uint64)target, 0, n) != n) {
+      iunlockput(ip);
+      return 0;
+    }
+    iunlockput(ip);
+
+    if ((ip = namei(target)) == 0)
+      return 0;
+  }
+}
+
 uint64
 sys_open(void)
 {
@@ -340,18 +434,30 @@ sys_open(void)
 
   begin_op();
 
-  if (omode & O_CREATE) {
+  ip = 0;
+  if (omode & O_CREATE)
     ip = create(path, T_FILE, 0, 0);
-    if (ip == 0) {
-      end_op();
-      return -1;
-    }
-  } else {
+
+  if (ip == 0) {
     if ((ip = namei(path)) == 0) {
       end_op();
       return -1;
     }
-    ilock(ip);
+    if (omode & O_CREATE) {
+      // create() refuses anything that isn't a file or device;
+      // an existing symbolic link is fine, as it can be followed.
+      ilock(ip);
+      if (ip->type != T_SYMLINK) {
+        iunlockput(ip);
+        end_op();
+        return -1;
+      }
+      iunlock(ip);
+    }
+    if ((ip = followlinks(ip)) == 0) {
+      end_op();
+      return -1;
+    }
     if (ip->type == T_DIR && omode != O_RDONLY) {
       iunlockput(ip);
       end_op();

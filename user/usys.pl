@@ -45,4 +45,5 @@ entry("uptime");
 entry("sync");
 
 entry("sigalarm");
-entry("sigreturn"); 
+entry("sigreturn");
+entry("symlink");
